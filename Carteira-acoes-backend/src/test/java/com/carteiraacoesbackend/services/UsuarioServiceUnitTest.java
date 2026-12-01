@@ -8,6 +8,8 @@ import static org.mockito.Mockito.*;
 import com.carteiraacoesbackend.domains.Usuario;
 import com.carteiraacoesbackend.domains.enums.Papel;
 import com.carteiraacoesbackend.dto.AlterarSenhaRequest;
+import com.carteiraacoesbackend.dto.AlterarPapelRequest;
+import com.carteiraacoesbackend.dto.CadastroRequest;
 import com.carteiraacoesbackend.dto.UsuarioCreateRequest;
 import com.carteiraacoesbackend.dto.UsuarioResponse;
 import com.carteiraacoesbackend.dto.UsuarioUpdateRequest;
@@ -19,6 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class UsuarioServiceUnitTest {
 
@@ -128,6 +133,67 @@ class UsuarioServiceUnitTest {
     verify(repository).save(captor.capture());
     assertThat(captor.getValue().getSenha()).isEqualTo("novo-hash");
     assertThat(captor.getValue().getSenha()).isNotEqualTo("Nova-senha");
+  }
+
+  @Test
+  void cadastraUsuarioNormalizadoComoUser() {
+    Usuario usuario = usuario(2L, "bia@example.com");
+    when(repository.existsByEmail("bia@example.com")).thenReturn(false);
+    when(passwordEncoder.encode("Senha-segura")).thenReturn("hash");
+    when(repository.save(any(Usuario.class))).thenReturn(usuario);
+    UsuarioResponse response = new UsuarioResponse(2L, "bia@example.com", Papel.USER, true);
+    when(mapper.toResponse(usuario)).thenReturn(response);
+
+    assertThat(service.cadastrar(new CadastroRequest(" Bia ", " BIA@example.com ", "Senha-segura")))
+        .isEqualTo(response);
+    ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+    verify(repository).save(captor.capture());
+    assertThat(captor.getValue().getNome()).isEqualTo("Bia");
+    assertThat(captor.getValue().getEmail()).isEqualTo("bia@example.com");
+    assertThat(captor.getValue().getPapel()).isEqualTo(Papel.USER);
+  }
+
+  @Test
+  void rejeitaCadastroComEmailDuplicado() {
+    when(repository.existsByEmail("bia@example.com")).thenReturn(true);
+
+    assertThatThrownBy(
+            () -> service.cadastrar(new CadastroRequest("Bia", "bia@example.com", "Senha-segura")))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getCode())
+        .isEqualTo("EMAIL_DUPLICADO");
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void somenteAdminAlteraPapel() {
+    Usuario usuario = usuario(1L, "ana@example.com");
+    when(repository.findById(1L)).thenReturn(Optional.of(usuario));
+    when(repository.save(usuario)).thenReturn(usuario);
+    when(mapper.toResponse(usuario))
+        .thenReturn(new UsuarioResponse(1L, usuario.getEmail(), Papel.ADMIN, true));
+
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "admin", "senha", java.util.List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+    try {
+      assertThat(service.alterarPapel(1L, new AlterarPapelRequest(Papel.ADMIN)).papel())
+          .isEqualTo(Papel.ADMIN);
+    } finally {
+      SecurityContextHolder.clearContext();
+    }
+
+    SecurityContextHolder.getContext()
+        .setAuthentication(new UsernamePasswordAuthenticationToken("user", "senha"));
+    try {
+      assertThatThrownBy(() -> service.alterarPapel(1L, new AlterarPapelRequest(Papel.ADMIN)))
+          .isInstanceOf(ApiException.class)
+          .extracting(exception -> ((ApiException) exception).getCode())
+          .isEqualTo("PAPEL_NAO_PERMITIDO");
+    } finally {
+      SecurityContextHolder.clearContext();
+    }
   }
 
   private Usuario usuario(Long id, String email) {
