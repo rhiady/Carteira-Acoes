@@ -34,12 +34,12 @@ jobs:
           const fs = require('node:fs');
           const report = JSON.parse(fs.readFileSync('coverage/Carteira-acoes-frontend/coverage-summary.json', 'utf8')).total;
           const required = 85;
-          const failed = ['lines', 'statements'].filter((metric) => report[metric].pct < required);
+          const failed = ['lines', 'statements', 'branches', 'functions'].filter((metric) => report[metric].pct < required);
           if (failed.length) {
             console.error(`Coverage below ${required}%: ${failed.map((metric) => `${metric}=${report[metric].pct}%`).join(', ')}`);
             process.exit(1);
           }
-          console.log(`Coverage OK: lines=${report.lines.pct}%, statements=${report.statements.pct}%`);
+          console.log(`Coverage OK: lines=${report.lines.pct}%, statements=${report.statements.pct}%, branches=${report.branches.pct}%, functions=${report.functions.pct}%`);
           NODE
 
       - name: Build production bundle
