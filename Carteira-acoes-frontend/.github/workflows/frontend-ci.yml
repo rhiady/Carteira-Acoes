@@ -1,0 +1,53 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests and coverage
+        run: npm run test:coverage
+
+      - name: Enforce 85% coverage floor
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('coverage/Carteira-acoes-frontend/coverage-summary.json', 'utf8')).total;
+          const required = 85;
+          const failed = ['lines', 'statements'].filter((metric) => report[metric].pct < required);
+          if (failed.length) {
+            console.error(`Coverage below ${required}%: ${failed.map((metric) => `${metric}=${report[metric].pct}%`).join(', ')}`);
+            process.exit(1);
+          }
+          console.log(`Coverage OK: lines=${report.lines.pct}%, statements=${report.statements.pct}%`);
+          NODE
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: coverage/Carteira-acoes-frontend/
