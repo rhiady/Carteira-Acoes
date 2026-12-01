@@ -36,6 +36,22 @@ describe('CadastroPage', () => {
     expect(help.getAttribute('aria-live')).toBe('polite');
   });
 
+  it('does not reference conditional errors before submission', () => {
+    for (const input of fixture.nativeElement.querySelectorAll('input')) {
+      const describedBy = input.getAttribute('aria-describedby');
+      if (!describedBy) continue;
+      for (const id of describedBy.split(' ')) expect(fixture.nativeElement.querySelector(`#${id}`)).not.toBeNull();
+    }
+  });
+
+  it('focuses the first invalid field after an empty submission', async () => {
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => queueMicrotask(() => resolve()));
+    expect(document.activeElement?.id).toBe('cadastro-nome');
+    expect(fixture.nativeElement.querySelector('#cadastro-nome')?.getAttribute('aria-describedby')).toBe('cadastro-nome-error');
+  });
+
   it.each([
     ['short', 'Senha1!'],
     ['without uppercase', 'senha123!'],

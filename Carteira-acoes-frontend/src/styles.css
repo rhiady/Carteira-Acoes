@@ -270,6 +270,12 @@ td:first-child, th:first-child { text-align: left; }
 .wallet-creation-heading h1 { max-width: 9ch; }
 .wallet-creation-heading p { max-width: 46ch; }
 .wallet-creation-form { background: var(--surface-base); border: 1px solid var(--border-subtle); border-top: 3px solid var(--color-blue); display: grid; gap: 0; max-width: min(100%, 46rem); padding: 0; }
+.wallet-creation-form__header { align-items: start; border-bottom: 1px solid var(--border-subtle); display: flex; gap: var(--space-5); justify-content: space-between; padding: clamp(var(--space-5), 4vw, var(--space-8)); }
+.wallet-creation-form__header h2 { font-size: clamp(1.35rem, 2vw, 1.7rem); letter-spacing: -.04em; margin: 0; }
+.wallet-creation-form__header p:last-child { color: var(--text-secondary); line-height: 1.5; margin: var(--space-2) 0 0; max-width: 48ch; }
+.wallet-creation-form__label, .wallet-creation-form__step { color: var(--color-blue); font-size: .7rem; font-weight: 800; letter-spacing: .08em; margin: 0 0 var(--space-2); text-transform: uppercase; }
+.wallet-creation-form__step { border: 1px solid var(--border-subtle); color: var(--text-secondary); flex: 0 0 auto; margin: 0; padding: .4rem .55rem; }
+.wallet-creation-form__dependency { background: var(--surface-raised); border: 1px dashed var(--border-subtle); color: var(--text-secondary); line-height: 1.5; margin: 0; padding: var(--space-3) var(--space-4); }
 .wallet-creation-form fieldset { gap: var(--space-3); padding: clamp(var(--space-5), 4vw, var(--space-8)); }
 .wallet-creation-form fieldset + fieldset { border-top: 1px solid var(--border-subtle); }
 .wallet-creation-form legend { font-size: 1.08rem; letter-spacing: -.02em; margin-bottom: var(--space-2); }
@@ -288,6 +294,7 @@ td:first-child, th:first-child { text-align: left; }
 .wallet-dialog .wallet-creation-form .wallet-ownership-note { margin-inline: 0; }
 .wallet-dialog .wallet-creation-form [mat-dialog-actions] { border-top: 1px solid var(--border-subtle); margin: 0; padding: var(--space-4) 0 0; }
 @media (max-width: 640px) {
+  .wallet-creation-form__header { flex-direction: column; gap: var(--space-3); }
   .wallet-creation-heading h1 { max-width: none; }
   .wallet-creation-form fieldset { padding: var(--space-5); }
   .wallet-creation-form .form-error-summary, .wallet-creation-form > .error, .wallet-creation-form > [role='alert'], .wallet-ownership-note { margin-inline: var(--space-5); }

@@ -4,6 +4,7 @@ import axe from 'axe-core';
 import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcaoService } from '../../core/services/acao.service';
+import { AuthService } from '../../core/services/auth.service';
 import { CarteiraService } from '../../core/services/carteira.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { Page, PosicaoAcao } from '../../core/models/domain.models';
@@ -21,14 +22,17 @@ describe('CarteiraDetailPage', () => {
     ] as PosicaoAcao[])),
   };
   const acaoService = { updateAllQuotes: vi.fn(() => refresh) };
+  const auth = { hasAuthority: vi.fn(() => true) };
 
   beforeEach(() => {
     carteiraService.get.mockClear(); carteiraService.summary.mockClear(); carteiraService.positions.mockClear(); carteiraService.allPositions.mockClear();
     acaoService.updateAllQuotes.mockClear();
+    auth.hasAuthority.mockReset(); auth.hasAuthority.mockReturnValue(true);
     TestBed.configureTestingModule({ providers: [
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', '7']]) } } },
       { provide: CarteiraService, useValue: carteiraService },
       { provide: AcaoService, useValue: acaoService },
+      { provide: AuthService, useValue: auth },
       { provide: FeedbackService, useValue: { success: vi.fn(), error: vi.fn() } },
     ] });
   });
@@ -58,6 +62,36 @@ describe('CarteiraDetailPage', () => {
     expect(fixture.nativeElement.textContent).toContain('- US$');
     const page = fixture.componentInstance as unknown as { resultPlotOptions: { bar: { colors: { ranges: unknown[] } } } };
     expect(page.resultPlotOptions.bar.colors.ranges).toHaveLength(3);
+  });
+
+  it('hides quote refresh from a common user', () => {
+    auth.hasAuthority.mockReturnValue(false);
+    const fixture = TestBed.createComponent(CarteiraDetailPage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Atualizar cotações');
+    expect(fixture.nativeElement.querySelector('button[mat-stroked-button]')).toBeNull();
+  });
+
+  it('keeps quote refresh available to an administrator', () => {
+    const fixture = TestBed.createComponent(CarteiraDetailPage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Atualizar cotações');
+  });
+
+  it('formats chart axes, labels and negative tooltips as financial values', () => {
+    const fixture = TestBed.createComponent(CarteiraDetailPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as unknown as {
+      chartDataLabels(currency: 'BRL', signed?: boolean): { formatter(value: number): string };
+      chartYAxis(currency: 'BRL', signed?: boolean): { labels: { formatter(value: number): string } };
+      financialTooltip(currency: 'BRL', signed?: boolean): { y: { formatter(value: number): string } };
+    };
+
+    expect(page.chartDataLabels('BRL').formatter(59.05846154)).toContain('59,06');
+    expect(page.chartYAxis('BRL').labels.formatter(60)).toContain('60,00');
+    expect(page.financialTooltip('BRL', true).y.formatter(-7.52)).toContain('- R$');
   });
 
   it('scopes analytics to the selected market without combining currencies', () => {

@@ -65,6 +65,7 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle.compo
     .field-group { display: grid; gap: .45rem; }
     label { color: var(--color-ink); font-size: .85rem; font-weight: 750; }
     input { background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: 0; box-sizing: border-box; color: var(--text-primary); font: inherit; min-height: 3rem; padding: .75rem .85rem; width: 100%; }
+    input::placeholder { color: #52606a; opacity: 1; }
     input:focus-visible, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-blue) 45%, transparent); outline-offset: 2px; }
     input[aria-invalid="true"] { border-color: var(--color-red, #e4002b); }
     .password-control { position: relative; }
@@ -100,7 +101,7 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle.compo
       --login-submit-active-background: #7899e5;
       --login-submit-disabled-foreground: #fff;
     }
-    .login-register { border-top: 1px solid var(--color-rule); color: var(--color-muted); font-size: .85rem; margin: 0; padding-top: 1rem; }.login-register a { color: var(--color-blue); font-weight: 750; }
+    .login-register { border-top: 1px solid var(--color-rule); color: var(--color-muted); font-size: .85rem; margin: 0; padding-top: 1rem; }.login-register a { color: var(--color-blue); font-weight: 750; white-space: nowrap; }
     @media (max-width: 640px) { .login-page { padding: 1rem; }.login-shell { display: block; }.login-identity { border-bottom: 1px solid var(--color-rule); border-right: 0; padding: 1.5rem; }.login-panel { box-sizing: border-box; max-width: none; padding: 1.5rem; } }
   `
 })

@@ -9,11 +9,69 @@ import { CorretoraService } from '../../core/services/corretora.service';
 @Component({
   selector: 'app-carteira-form-page',
   imports: [ReactiveFormsModule, RouterLink],
-  template: `<section class="creation-page wallet-creation-page"><div class="page-heading wallet-creation-heading"><div><p class="eyebrow">Cadastro de investimentos</p><h1>Nova carteira</h1><p>Crie uma carteira vazia para acompanhar seus investimentos por corretora.</p></div><a routerLink="/carteiras">Voltar para carteiras</a></div><form class="operation-form creation-form wallet-creation-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-@if(submitted()&&form.invalid){<div class="form-error-summary" tabindex="-1" role="alert"><strong>Revise os campos destacados</strong><ul>@if(form.controls.nome.invalid){<li><a href="#nome">Informe o nome da carteira.</a></li>}@if(form.controls.corretoraId.invalid){<li><a href="#corretora">Selecione uma corretora.</a></li>}</ul></div>}
-<fieldset><legend>Identificação</legend><div><label for="nome">Nome da carteira <span aria-hidden="true">*</span></label><input id="nome" formControlName="nome" aria-describedby="nome-help nome-error"><p id="nome-help" class="helper-text">Ex.: Investimentos de longo prazo.</p>@if(showError('nome')){<p id="nome-error" class="error" role="alert">Informe o nome da carteira.</p>}</div></fieldset>
-<fieldset><legend>Corretora</legend>@if(loadingDependencies()){<p class="helper-text" role="status">Carregando corretoras…</p>}@else{<div><label for="corretora">Corretora <span aria-hidden="true">*</span></label><select id="corretora" formControlName="corretoraId"><option [ngValue]="0">Selecione uma corretora</option>@for(broker of brokers();track broker.id){<option [ngValue]="broker.id">{{broker.nomeFantasia || broker.razaoSocial}}</option>}</select>@if(showError('corretoraId')){<p class="error" role="alert">Selecione uma corretora.</p>}</div>}<p class="wallet-ownership-note" role="status">Esta carteira será vinculada à conta autenticada.</p>@if(dependenciesError()){<p class="error" role="alert">{{dependenciesError()}}</p>}@if(!loadingDependencies()&&!brokers().length){<p class="helper-text">Cadastre uma corretora antes de continuar.</p>}</fieldset>
-@if(identityError()){<p class="error" role="alert">{{identityError()}}</p>}@if(error()){<p class="error" role="alert">{{error()}}</p>}<div class="page-actions form-actions"><a routerLink="/carteiras">Cancelar</a><button type="submit" [disabled]="loading()||loadingDependencies()||!brokers().length">{{loading()?'Criando…':'Criar carteira'}}</button></div></form></section>`,
+  template: `<section class="creation-page wallet-creation-page">
+    <div class="page-heading wallet-creation-heading">
+      <div>
+        <p class="eyebrow">Cadastro de investimentos</p>
+        <h1>Nova carteira</h1>
+        <p>Crie uma carteira vazia para acompanhar seus investimentos por corretora.</p>
+      </div>
+      <a routerLink="/carteiras">Voltar para carteiras</a>
+    </div>
+    <form class="operation-form creation-form wallet-creation-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <header class="wallet-creation-form__header">
+        <div>
+          <p class="wallet-creation-form__label">Dados essenciais</p>
+          <h2>Configure sua carteira</h2>
+          <p>Escolha um nome para reconhecer a carteira e a corretora que ficará associada a ela.</p>
+        </div>
+        <span class="wallet-creation-form__step">1 etapa</span>
+      </header>
+      @if(submitted()&&form.invalid){
+        <div class="form-error-summary" tabindex="-1" role="alert">
+          <strong>Revise os campos destacados</strong>
+          <ul>
+            @if(form.controls.nome.invalid){<li><a href="#nome">Informe o nome da carteira.</a></li>}
+            @if(form.controls.corretoraId.invalid){<li><a href="#corretora">Selecione uma corretora.</a></li>}
+          </ul>
+        </div>
+      }
+      <fieldset>
+        <legend>Identificação</legend>
+        <div>
+          <label for="nome">Nome da carteira <span aria-hidden="true">*</span></label>
+          <input id="nome" formControlName="nome" [attr.aria-invalid]="showError('nome')" [attr.aria-describedby]="showError('nome') ? 'nome-help nome-error' : 'nome-help'">
+          <p id="nome-help" class="helper-text">Use um nome que ajude a reconhecer o objetivo desta carteira.</p>
+          @if(showError('nome')){<p id="nome-error" class="error" role="alert">Informe o nome da carteira.</p>}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Corretora</legend>
+        @if(loadingDependencies()) {
+          <p class="wallet-creation-form__dependency" role="status">Carregando corretoras…</p>
+        } @else {
+          <div>
+            <label for="corretora">Corretora <span aria-hidden="true">*</span></label>
+            <select id="corretora" formControlName="corretoraId" [attr.aria-invalid]="showError('corretoraId')" [attr.aria-describedby]="showError('corretoraId') ? 'corretora-help corretora-error' : 'corretora-help'">
+              <option [ngValue]="0">Selecione uma corretora</option>
+              @for(broker of brokers();track broker.id){<option [ngValue]="broker.id">{{broker.nomeFantasia || broker.razaoSocial}}</option>}
+            </select>
+            <p id="corretora-help" class="helper-text">A carteira será criada vazia; as ações entram depois pelas operações.</p>
+            @if(showError('corretoraId')){<p id="corretora-error" class="error" role="alert">Selecione uma corretora.</p>}
+          </div>
+        }
+        <p class="wallet-ownership-note">Esta carteira será vinculada à conta autenticada.</p>
+        @if(dependenciesError()){<p class="error" role="alert">{{dependenciesError()}}</p>}
+        @if(!loadingDependencies()&&!brokers().length){<p class="wallet-creation-form__dependency">Cadastre uma corretora antes de continuar.</p>}
+      </fieldset>
+      @if(identityError()){<p class="error" role="alert">{{identityError()}}</p>}
+      @if(error()){<p class="error" role="alert">{{error()}}</p>}
+      <div class="page-actions form-actions">
+        <a routerLink="/carteiras">Cancelar</a>
+        <button type="submit" [disabled]="loading()||loadingDependencies()||!brokers().length">{{loading()?'Criando…':'Criar carteira'}}</button>
+      </div>
+    </form>
+  </section>`,
 })
 export class CarteiraFormPage {
   private readonly auth = inject(AuthService);

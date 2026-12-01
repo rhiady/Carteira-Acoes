@@ -5,11 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ApexAxisChartSeries, ApexChart, ApexNonAxisChartSeries, ApexPlotOptions, ApexTooltip, ApexXAxis } from 'ng-apexcharts';
+import { ApexAxisChartSeries, ApexChart, ApexDataLabels, ApexNonAxisChartSeries, ApexPlotOptions, ApexTooltip, ApexXAxis, ApexYAxis } from 'ng-apexcharts';
 import { formatMoney, formatSignedMoney, priceVariationPercent } from '../../core/formatters/financial.formatter';
 import { compositionItems, priceComparisonItems, resultItems, walletComparisonItems, walletResultItems } from '../../core/mappers/portfolio-analytics.mapper';
 import { Mercado, Moeda, Page, PosicaoAcao, ResumoCarteira } from '../../core/models/domain.models';
 import { AcaoService } from '../../core/services/acao.service';
+import { AuthService } from '../../core/services/auth.service';
 import { CarteiraService } from '../../core/services/carteira.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { ChartPanelComponent } from '../../shared/components/chart-panel.component';
@@ -32,7 +33,7 @@ import { maintenanceError } from '../../core/services/maintenance-error';
           <nav class="page-actions" aria-label="Ações da carteira">
             <a mat-flat-button [routerLink]="['/carteiras', id, 'comprar']">Comprar ação</a>
             <a mat-stroked-button [routerLink]="['/carteiras', id, 'vender']">Vender</a>
-            <button mat-stroked-button type="button" [disabled]="refreshing()" (click)="refreshQuotes()"><mat-icon aria-hidden="true">refresh</mat-icon>{{ refreshing() ? 'Atualizando…' : 'Atualizar cotações' }}</button><button mat-button type="button" [matMenuTriggerFor]="walletActions" aria-label="Mais ações da carteira">Mais ações</button><mat-menu #walletActions="matMenu"><button mat-menu-item type="button" (click)="editWallet()">Editar nome</button><button mat-menu-item type="button" (click)="removeWallet()">Excluir carteira</button></mat-menu>
+            @if (auth.hasAuthority('ROLE_ADMIN')) { <button mat-stroked-button type="button" [disabled]="refreshing()" (click)="refreshQuotes()"><mat-icon aria-hidden="true">refresh</mat-icon>{{ refreshing() ? 'Atualizando…' : 'Atualizar cotações' }}</button> }<button mat-button type="button" [matMenuTriggerFor]="walletActions" aria-label="Mais ações da carteira">Mais ações</button><mat-menu #walletActions="matMenu"><button mat-menu-item type="button" (click)="editWallet()">Editar nome</button><button mat-menu-item type="button" (click)="removeWallet()">Excluir carteira</button></mat-menu>
           </nav>
         </div>
 
@@ -58,10 +59,10 @@ import { maintenanceError } from '../../core/services/maintenance-error';
             <div class="currency-section-heading"><h2>Analytics · {{ currency }}</h2><p>{{ marketLabel() }} · valores oficiais em {{ currency }}. Moedas diferentes não são combinadas.</p></div>
             <div class="chart-grid">
               <app-chart-panel title="Composição por ação · {{ currency }}" [chart]="donutChart" [series]="compositionSeries(currency)" [labels]="compositionLabels(currency)" [tooltip]="financialTooltip(currency)" [loading]="analyticsLoading()" [error]="analyticsError()" [retryable]="!!analyticsError()" (retry)="loadAnalyticsPositions()" [hasData]="composition(currency).length > 0" [summary]="compositionSummary(currency)" emptyMessage="Ainda não há posições suficientes para exibir a composição." />
-              <app-chart-panel title="Lucro / prejuízo por ação · {{ currency }}" [chart]="resultChart" [series]="resultSeries(currency)" [xaxis]="resultAxis(currency)" [tooltip]="financialTooltip(currency)" [plotOptions]="resultPlotOptions" [loading]="analyticsLoading()" [error]="analyticsError()" [retryable]="!!analyticsError()" (retry)="loadAnalyticsPositions()" [hasData]="results(currency).length > 0" [summary]="resultSummary(currency)" emptyMessage="Ainda não há resultados por ação para exibir." />
-              <app-chart-panel title="Preço médio x cotação · {{ currency }}" [chart]="comparisonChart" [series]="comparisonSeries(currency)" [xaxis]="comparisonAxis(currency)" [tooltip]="financialTooltip(currency)" [loading]="analyticsLoading()" [error]="analyticsError()" [retryable]="!!analyticsError()" (retry)="loadAnalyticsPositions()" [hasData]="comparisons(currency).length > 0" [summary]="comparisonSummary(currency)" emptyMessage="Ainda não há preço médio e cotação comparáveis." />
-              <app-chart-panel title="Investido x valor atual · {{ currency }}" [chart]="comparisonChart" [series]="summaryComparisonSeries(currency)" [xaxis]="summaryComparisonAxis(currency)" [tooltip]="financialTooltip(currency)" [hasData]="summaryComparisons(currency).length > 0" [summary]="summaryComparisonSummary(currency)" emptyMessage="Resumo financeiro indisponível." />
-              <app-chart-panel title="Resultado realizado x não realizado · {{ currency }}" [chart]="comparisonChart" [series]="summaryResultSeries(currency)" [xaxis]="summaryResultAxis(currency)" [tooltip]="financialTooltip(currency)" [hasData]="summaryResults(currency).length > 0" [summary]="summaryResultSummary(currency)" emptyMessage="Resumo de resultado indisponível." />
+              <app-chart-panel title="Lucro / prejuízo por ação · {{ currency }}" [chart]="resultChart" [series]="resultSeries(currency)" [xaxis]="resultAxis(currency)" [yaxis]="chartYAxis(currency, true)" [dataLabels]="chartDataLabels(currency, true)" [tooltip]="financialTooltip(currency, true)" [plotOptions]="resultPlotOptions" [loading]="analyticsLoading()" [error]="analyticsError()" [retryable]="!!analyticsError()" (retry)="loadAnalyticsPositions()" [hasData]="results(currency).length > 0" [summary]="resultSummary(currency)" emptyMessage="Ainda não há resultados por ação para exibir." />
+              <app-chart-panel title="Preço médio x cotação · {{ currency }}" [chart]="comparisonChart" [series]="comparisonSeries(currency)" [xaxis]="comparisonAxis(currency)" [yaxis]="chartYAxis(currency)" [dataLabels]="chartDataLabels(currency)" [tooltip]="financialTooltip(currency)" [loading]="analyticsLoading()" [error]="analyticsError()" [retryable]="!!analyticsError()" (retry)="loadAnalyticsPositions()" [hasData]="comparisons(currency).length > 0" [summary]="comparisonSummary(currency)" emptyMessage="Ainda não há preço médio e cotação comparáveis." />
+              <app-chart-panel title="Investido x valor atual · {{ currency }}" [chart]="comparisonChart" [series]="summaryComparisonSeries(currency)" [xaxis]="summaryComparisonAxis(currency)" [yaxis]="chartYAxis(currency)" [dataLabels]="chartDataLabels(currency)" [tooltip]="financialTooltip(currency)" [hasData]="summaryComparisons(currency).length > 0" [summary]="summaryComparisonSummary(currency)" emptyMessage="Resumo financeiro indisponível." />
+              <app-chart-panel title="Resultado realizado x não realizado · {{ currency }}" [chart]="comparisonChart" [series]="summaryResultSeries(currency)" [xaxis]="summaryResultAxis(currency)" [yaxis]="chartYAxis(currency, true)" [dataLabels]="chartDataLabels(currency, true)" [tooltip]="financialTooltip(currency, true)" [hasData]="summaryResults(currency).length > 0" [summary]="summaryResultSummary(currency)" emptyMessage="Resumo de resultado indisponível." />
             </div>
           </section>
         }
@@ -95,6 +96,7 @@ import { maintenanceError } from '../../core/services/maintenance-error';
     </section>`,
 })
 export class CarteiraDetailPage {
+  protected readonly auth = inject(AuthService);
   private readonly service = inject(CarteiraService);
   private readonly acaoService = inject(AcaoService);
   private readonly feedback = inject(FeedbackService);
@@ -185,7 +187,9 @@ export class CarteiraDetailPage {
   protected summaryResultAxis(currency: Moeda): ApexXAxis { return { categories: this.summaryResults(currency).map((item) => item.label) }; }
   protected summaryComparisonSummary(currency: Moeda) { return this.summaryComparisons(currency).map((item) => `${item.label}: ${this.money(item.value, currency)}`); }
   protected summaryResultSummary(currency: Moeda) { return this.summaryResults(currency).map((item) => `${item.label}: ${this.signedMoney(item.value, currency)}`); }
-  protected financialTooltip(currency: Moeda): ApexTooltip { return { y: { formatter: (value: number) => this.money(value, currency) } }; }
+  protected chartDataLabels(currency: Moeda, signed = false): ApexDataLabels { return { enabled: true, formatter: (value: number) => signed ? this.signedMoney(value, currency) : this.money(value, currency) }; }
+  protected chartYAxis(currency: Moeda, signed = false): ApexYAxis { return { labels: { formatter: (value: number) => signed ? this.signedMoney(value, currency) : this.money(value, currency) } }; }
+  protected financialTooltip(currency: Moeda, signed = false): ApexTooltip { return { y: { formatter: (value: number) => signed ? this.signedMoney(value, currency) : this.money(value, currency) } }; }
   protected investedTotal(currency: Moeda) { return this.investedTotals().get(currency) ?? null; }
   protected investedDescription(currency: Moeda) { return this.analyticsLoading() ? 'Carregando posições completas…' : this.investedTotal(currency) === null ? 'total indisponível' : `soma das posições em ${currency}`; }
   protected marketCurrency(currency: Moeda) { return this.market() === 'TODOS' || (this.market() === 'BRASIL' && currency === 'BRL') || (this.market() === 'EUA' && currency === 'USD'); }

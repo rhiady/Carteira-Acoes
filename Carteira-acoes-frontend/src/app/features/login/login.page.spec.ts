@@ -116,8 +116,21 @@ describe('LoginPage', () => {
     expect(styles).toMatch(/\.login-submit[^:]*:disabled/);
   });
 
+  it('keeps the initial login controls free of broken descriptions', () => {
+    for (const input of fixture.nativeElement.querySelectorAll('input')) {
+      const describedBy = input.getAttribute('aria-describedby');
+      expect(describedBy).toBeNull();
+    }
+  });
+
+  it('uses a readable placeholder and keeps the registration action together', () => {
+    const styles = Array.from(document.head.querySelectorAll('style')).map((style) => (style as HTMLStyleElement).textContent).join('\n');
+    expect(styles).toContain('color: #52606a');
+    expect(styles).toContain('white-space: nowrap');
+  });
+
   it('has no automated accessibility violations', async () => {
-    const results = await axe.run(fixture.nativeElement as HTMLElement, { rules: { 'color-contrast': { enabled: false } } });
+    const results = await axe.run(fixture.nativeElement as HTMLElement);
     expect(results.violations).toEqual([]);
   });
 });

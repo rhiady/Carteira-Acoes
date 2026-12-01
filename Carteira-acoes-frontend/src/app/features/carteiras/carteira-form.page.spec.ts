@@ -56,4 +56,28 @@ describe('CarteiraFormPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Carteira duplicada.');
     expect(fixture.nativeElement.querySelector('#nome')).not.toBeNull();
   });
+
+  it('keeps wallet fields associated with help before validation and errors after submit', () => {
+    const fixture = TestBed.createComponent(CarteiraFormPage);
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector('#nome') as HTMLInputElement;
+    expect(name.getAttribute('aria-describedby')).toBe('nome-help');
+    expect(fixture.nativeElement.querySelector('#nome-error')).toBeNull();
+
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(name.getAttribute('aria-describedby')).toBe('nome-help nome-error');
+    expect((fixture.nativeElement.querySelector('#corretora') as HTMLSelectElement).getAttribute('aria-describedby')).toBe('corretora-help corretora-error');
+  });
+
+  it('communicates the wallet setup context and authenticated ownership', () => {
+    const fixture = TestBed.createComponent(CarteiraFormPage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h2')?.textContent).toContain('Configure sua carteira');
+    expect(fixture.nativeElement.textContent).toContain('Esta carteira será vinculada à conta autenticada.');
+    expect(fixture.nativeElement.textContent).toContain('A carteira será criada vazia');
+  });
 });
